@@ -3,11 +3,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ICONS, paddedSvg, renderIcons } from '../scripts/icons.mjs';
 import { alphaAt, decodePng } from './helpers/png';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const hasRsvg = (() => {
   try {
     execFileSync('rsvg-convert', ['--version'], { stdio: 'ignore' });
@@ -34,9 +35,15 @@ describe('brand masters', () => {
 });
 
 describe.skipIf(!hasRsvg)('committed icons match the masters', () => {
-  const out = mkdtempSync(join(tmpdir(), 'conscribe-icons-'));
-  afterAll(() => rmSync(out, { recursive: true, force: true }));
-  renderIcons(out);
+  // Render in beforeAll: a skipped block's body still runs at collection time, so a top-level call would throw without rsvg-convert.
+  let out = '';
+  beforeAll(() => {
+    out = mkdtempSync(join(tmpdir(), 'conscribe-icons-'));
+    renderIcons(out);
+  });
+  afterAll(() => {
+    if (out) rmSync(out, { recursive: true, force: true });
+  });
 
   it.each(ICONS)('$path', ({ path, size, border }) => {
     const committed = decodePng(new Uint8Array(readFileSync(join(root, path))));

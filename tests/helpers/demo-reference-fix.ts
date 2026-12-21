@@ -1,8 +1,9 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const demo = new URL('../../demo', import.meta.url).pathname;
+const demo = fileURLToPath(new URL('../../demo', import.meta.url));
 
 export interface DemoCopy {
   folder: string;
